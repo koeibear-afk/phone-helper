@@ -1,0 +1,74 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#070605"><style>body{margin:0}</style>
+<title>手機小幫手</title>
+<meta name="claude:search" content="橘黑科技風的手機儀表板。記錄各個 AI 的額度、比較剩餘份額、推薦替代工具，並附安卓與蘋果的手機清理步驟。">
+<style>
+/* 單欄儀表板：圓環 → 份額 → 編輯；單一橘黑風格 */
+:root{--bg:#070605;--panel:#141210;--line:#5c2e05;--o:#ff7a00;--y:#ffe14d;--r:#ff3b3b;--fg:#ffe8d1;--dim:#a98663;color-scheme:dark}
+body{background:var(--bg) repeating-linear-gradient(90deg,transparent 0 29px,#1c1005 29px 30px);color:var(--fg);font:16px/1.6 system-ui,"Noto Sans TC",sans-serif}
+main{max-width:520px;margin:auto;padding-block:16px;padding-inline:16px;display:grid;gap:16px}
+h1{margin:0;font-size:22px;color:var(--o);letter-spacing:.06em}h2{margin:0 0 8px;font-size:16px;color:var(--o)}
+section{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--o);padding:14px;min-width:0}
+.stripe{height:8px;background:repeating-linear-gradient(135deg,var(--o) 0 7px,transparent 7px 14px)}
+.ring{width:170px;height:170px;margin:4px auto;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--v)*1%),var(--line) 0)}
+.ring div{width:138px;height:138px;border-radius:50%;background:var(--bg);display:grid;place-content:center;text-align:center}
+.ring b{font:700 36px ui-monospace,monospace}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-bottom:10px}
+.bar{grid-column:1/-1;height:12px;background:var(--line)}.bar i{display:block;height:100%}
+.tip{grid-column:1/-1;color:var(--y);font-size:14px}
+input,textarea{width:100%;box-sizing:border-box;background:var(--bg);color:var(--fg);border:1px solid var(--line);padding:8px;font:inherit}
+label{font-size:12px;color:var(--dim);min-width:0;display:block}
+.edit{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-block:12px;border-bottom:1px solid var(--line)}
+button{background:transparent;color:var(--o);border:2px solid var(--o);border-radius:99px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer}
+button[aria-pressed=true]{background:var(--o);color:var(--bg)}
+:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+ol{padding-left:22px;margin:0}small{color:var(--dim)}summary{cursor:pointer;color:var(--o)}
+</style>
+<main>
+<h1>&gt; 手機小幫手_</h1><div class="stripe"></div>
+<section style="text-align:center"><div class="ring" id="ring"><div><b id="min">--</b><small>AI 最低剩餘</small></div></div><small id="who"></small></section>
+<section><h2>各 AI 剩餘份額</h2><div id="bars"></div></section>
+<section><h2>編輯額度</h2><small>預設數字是範例，請改成你的實際用量。</small><div id="edit"></div>
+<p><button id="add">＋ 新增 AI</button></p>
+<details><summary>從電腦版匯入</summary><p><small>在電腦開啟 %APPDATA%\PCHelper\ai.json，複製全部內容貼到下面。匯入會取代目前清單。</small></p><textarea id="json" rows="4" aria-label="ai.json 內容"></textarea><p><button id="imp">匯入</button> <small id="msg" role="status"></small></p></details></section>
+<section><h2>手機清理步驟</h2><small>網頁無法讀取手機記憶體或代為刪除檔案，請依步驟自行操作。各廠牌的選單名稱可能略有不同。</small>
+<p></p><div class="tabs"><button id="ta">安卓</button><button id="ti">蘋果</button></div><ol id="steps"></ol></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let data=[['Claude','寫作,程式,分析','100','90',''],['ChatGPT','寫作,程式,圖片','100','40',''],['Gemini','寫作,分析,搜尋','100','20',''],['MUSE','寫作,圖片','100','0','']];
+const valid=a=>Array.isArray(a)&&a.every(r=>Array.isArray(r)&&r.length===5);
+try{const s=JSON.parse(localStorage.getItem('ai'));if(valid(s))data=s}catch(e){}
+const save=()=>{try{localStorage.setItem('ai',JSON.stringify(data))}catch(e){}};
+const left=r=>{const t=+r[2],u=+r[3];return t>0&&r[3]!==''&&!isNaN(u)?Math.max(0,Math.min(100,Math.round(100-u/t*100))):null};
+const tags=r=>r[1].split(/[,，、]/).map(x=>x.trim()).filter(Boolean);
+const color=v=>v<=20?'var(--r)':v<=35?'var(--y)':'var(--o)';
+const el=(t,p,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;p.append(e);return e};
+function show(){
+ const list=data.map(r=>({r,n:r[0],v:left(r),t:tags(r)})).filter(a=>a.n&&a.v!==null).sort((a,b)=>a.v-b.v);
+ const low=list[0];$('min').textContent=low?low.v+'%':'--';$('who').textContent=low?low.n:'請先新增 AI';
+ $('ring').style.setProperty('--v',low?low.v:0);$('ring').style.setProperty('--c',color(low?low.v:100));
+ $('bars').textContent='';
+ for(const a of list){const d=el('div',$('bars'),null,'row');el('span',d,a.n);el('b',d,a.v+'%').style.color=color(a.v);
+  const i=el('i',el('div',d,null,'bar'));i.style.width=a.v+'%';i.style.background=color(a.v);
+  if(a.r[4]){const x=new Date(a.r[4].replace(/-/g,'/')),n=new Date();n.setHours(0,0,0,0);
+   if(!isNaN(x)){const days=Math.round((x-n)/864e5);el('small',d,days>0?days+' 天後重置':'重置日到了，請更新已使用')}}
+  if(a.v<=20){const alt=[...list].reverse().find(b=>b!==a&&b.v>20&&b.t.some(t=>a.t.includes(t)));
+   el('div',d,alt?`快沒了！可改用 ${alt.n}（剩 ${alt.v}%）`:'快沒了！目前沒有適合的替代工具','tip')}}
+}
+function edit(){
+ $('edit').textContent='';
+ data.forEach((r,k)=>{const d=el('div',$('edit'),null,'edit');
+  ['AI 名稱','用途（逗號分開）','總額度','已使用','重置日期'].forEach((n,c)=>{const l=el('label',d,n),i=el('input',l);i.id=`f${k}-${c}`;i.value=r[c];
+   if(c==2||c==3)i.inputMode='decimal';if(c==4)i.placeholder='2027/1/1';i.oninput=()=>{r[c]=i.value;save();show()}});
+  const b=el('button',d,'刪除');b.onclick=()=>{if(b.textContent==='刪除'){b.textContent='再按一次確認';return}data.splice(k,1);save();edit();show()}});
+}
+$('add').onclick=()=>{data.push(['','','100','0','']);save();edit();show()};
+$('imp').onclick=()=>{try{const a=JSON.parse($('json').value.replace(/^\uFEFF/,''));if(!valid(a))throw 0;data=a.map(r=>r.map(x=>String(x??'')));save();edit();show();$('msg').textContent='已匯入'}catch(e){$('msg').textContent='格式不對，請複製 ai.json 的全部內容'}};
+const G={a:['設定 → 儲存空間，查看哪一類最占空間','用「Files by Google」的清理功能刪除垃圾檔和重複檔','設定 → 應用程式，移除很久沒用的 App','常用 App 可在「儲存空間」中清除快取','定期重新開機'],
+i:['設定 → 一般 → iPhone 儲存空間，查看占用排行','開啟「卸載未使用的 App」，資料會保留','照片 App → 清空「最近刪除」','Safari：設定 → App → Safari → 清除瀏覽記錄與網站資料','定期重新開機']};
+function tab(k){$('ta').setAttribute('aria-pressed',k=='a');$('ti').setAttribute('aria-pressed',k=='i');$('steps').textContent='';G[k].forEach(s=>el('li',$('steps'),s))}
+$('ta').onclick=()=>tab('a');$('ti').onclick=()=>tab('i');
+tab(/iPhone|iPad/.test(navigator.userAgent)?'i':'a');edit();show();
+</script>
+<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script>
